@@ -1,0 +1,34 @@
+# Generated build artifacts
+build/
+dist/
+*.egg-info/
+*.egg
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Editor
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# OS
+Thumbs.db
+
+# Local env
+.env
+venv/
+.venv/
+
+# Test outputs (keep examples/output/ in repo, but ignore CI temp files)
+/tmp/ci_output.html
+
+# Build artifacts (regenerate via `pip install -e .`)
+build/
+dist/
+*.egg-info/

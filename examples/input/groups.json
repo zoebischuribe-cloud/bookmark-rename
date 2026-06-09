@@ -1,0 +1,15 @@
+{
+  "groups": {
+    "🤖 炒股 AI Agent": [
+      "virattt/ai-hedge-fund",
+      "tauricresearch/tradingagents",
+      "HKUDS/AI-Trader"
+    ],
+    "💰 金融数据接口": [
+      "OpenBB-finance/OpenBB",
+      "akfamily/akshare",
+      "ranaroussi/yfinance",
+      "waditu/tushare"
+    ]
+  }
+}

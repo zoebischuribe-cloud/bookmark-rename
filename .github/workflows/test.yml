@@ -1,0 +1,160 @@
+name: Tests
+
+on:
+  push:
+    branches: [ main, master, develop ]
+  pull_request:
+    branches: [ main, master, develop ]
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: "Python ${{ matrix.python-version }} on ${{ matrix.os }}"
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python-version: ['3.10', '3.11', '3.12']
+
+    steps:
+      - name: "Checkout repository"
+        uses: actions/checkout@v4
+
+      - name: "Set up Python ${{ matrix.python-version }}"
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: "Cache pip"
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ matrix.python-version }}-${{ hashFiles('**/requirements.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-${{ matrix.python-version }}-
+            ${{ runner.os }}-pip-
+
+      - name: "Install GitHub CLI (Linux only)"
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gh
+
+      - name: "Install Python dependencies"
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          pip install -e .
+
+      - name: "Smoke test - import bookmark_sop"
+        run: |
+          python -c "import sys; sys.path.insert(0, 'src'); import bookmark_sop; print('Import OK')"
+
+      - name: "Run pipeline tests"
+        run: python tests/test_pipeline.py
+
+      - name: "Run render tests"
+        run: python tests/test_render.py
+
+      - name: "Run gh_view tests (mock only)"
+        run: |
+          python -c "
+          import sys
+          sys.path.insert(0, 'src')
+          from unittest.mock import patch, MagicMock
+          import subprocess as sp
+          import bookmark_sop
+
+          with patch('subprocess.run') as m:
+              m.side_effect = [
+                  MagicMock(returncode=0, stdout='/usr/bin/gh'),
+                  MagicMock(returncode=0, stdout='{\"stargazerCount\": 1000, \"description\": \"test\"}'),
+              ]
+              s, d = bookmark_sop.gh_view('x/y')
+              assert s == 1000 and d == 'test'
+              print('gh success OK')
+
+          with patch('subprocess.run') as m:
+              m.return_value = MagicMock(returncode=1, stdout='')
+              s, d = bookmark_sop.gh_view('x/y')
+              assert s is None
+              print('gh not installed OK')
+
+          with patch('subprocess.run') as m:
+              m.side_effect = [
+                  MagicMock(returncode=0, stdout='/usr/bin/gh'),
+                  MagicMock(returncode=1, stderr='not found'),
+              ]
+              s, d = bookmark_sop.gh_view('x/y')
+              assert s is None
+              print('gh 404 OK')
+
+          with patch('subprocess.run') as m:
+              m.side_effect = [
+                  MagicMock(returncode=0, stdout='/usr/bin/gh'),
+                  sp.TimeoutExpired('gh', 15),
+              ]
+              s, d = bookmark_sop.gh_view('x/y')
+              assert s is None
+              print('gh timeout OK')
+          "
+
+      - name: "Run llm tests (mock only)"
+        run: |
+          python -c "
+          import sys
+          sys.path.insert(0, 'src')
+          import bookmark_sop
+
+          cn = bookmark_sop.gen_cn_desc_from_en('Some English description here')
+          assert len(cn) <= 20
+          print('LLM fallback OK: ' + cn)
+
+          cn = bookmark_sop.gen_cn_desc_from_en('')
+          assert cn == 'No description'
+          print('LLM empty OK')
+
+          from unittest.mock import patch
+          with patch('urllib.request.urlopen') as m_urlopen, \
+               patch('urllib.request.Request'):
+              fake_json = b'{\"content\": [{\"text\": \"Build multi-agent trading framework.\"}]}'
+              m_urlopen.return_value.__enter__.return_value.read.return_value = fake_json
+              cn = bookmark_sop.gen_cn_desc_with_llm('x/y', 'test')
+              assert '.' not in cn
+              assert len(cn) <= 20
+              print('LLM mock cleanup OK: ' + cn)
+          "
+
+      - name: "Run watch tests"
+        if: matrix.os != 'windows-latest'
+        run: python tests/test_watch.py
+
+      - name: "Lint with flake8"
+        run: |
+          pip install flake8
+          flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+          flake8 . --count --exit-zero --max-complexity=10 --max-line-length=120 --statistics
+
+      - name: "Test CLI end-to-end"
+        run: |
+          python src/bookmark_sop.py \
+            examples/input/sample1_github.html \
+            -o /tmp/ci_output.html \
+            --root "CI Test" \
+            --skip-gh
+          test -f /tmp/ci_output.html
+          echo "CLI runs end-to-end"
+
+  lint-markdown:
+    name: "Lint markdown"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: "Lint markdown"
+        uses: DavidAnson/markdownlint-cli2-action@v17
+        with:
+          globs: |
+            *.md
+            docs/*.md
+            examples/*.md

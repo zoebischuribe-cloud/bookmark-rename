@@ -1,0 +1,7 @@
+# Bookmark Rename 依赖
+# Python 3.10+ （系统级，不在 pip 列表）
+# gh CLI   （系统级，安装方式见 README.md）
+
+# 可选 pip 包（仅 LLM 模式需要，但已用 urllib 内置，不需安装）
+# 工具使用 Python 标准库（argparse, json, os, re, subprocess, time, urllib, pathlib）
+# 0 第三方依赖！

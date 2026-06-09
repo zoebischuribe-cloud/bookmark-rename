@@ -1,0 +1,71 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bookmark-sop"
+version = "2.0.0"
+description = "Intelligent bookmark organizer: turn chaotic bookmark HTML into Chrome-importable standard format. Integrates GitHub Stars fetching, LLM Chinese descriptions, URL type filtering, and watch-mode daemon."
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [
+    {name = "SunnyWiki Contributors", email = "noreply@example.com"},
+]
+keywords = ["bookmark", "chrome", "firefox", "github", "stars", "organizer", "llm"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Internet :: WWW/HTTP :: Bookmark Management",
+    "Topic :: Utilities",
+]
+# 0 third-party dependencies! Standard library only.
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "flake8>=6.0",
+    "pytest>=7.0",
+    "build>=0.10",
+    "twine>=4.0",
+]
+llm = [
+    # No additional packages needed - uses urllib stdlib
+    # Documented for clarity
+]
+
+[project.urls]
+Homepage = "https://github.com/zoebischuribe-cloud/bookmark-rename"
+Repository = "https://github.com/zoebischuribe-cloud/bookmark-rename"
+Issues = "https://github.com/zoebischuribe-cloud/bookmark-rename/issues"
+Documentation = "https://github.com/zoebischuribe-cloud/bookmark-rename/blob/main/docs/SOP.md"
+
+[project.scripts]
+# CLI entry point: `bookmark-sop` command after `pip install`
+bookmark-sop = "bookmark_sop:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+# Include docs and examples in the package
+"bookmark_sop" = ["docs/*.md", "examples/input/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
